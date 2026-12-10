@@ -70,91 +70,73 @@ const OnboardingForm = ({ userEmail, firstName }: OnboardingFormProps) => {
     },
   })
 
-  const handleEmployeeSubmit = async (data: EmployeeFormValues) => {
-    if (!user) {
-      return
-    }
 
-    let canRedirect = false
-    
 
+const handleEmployeeSubmit = async (data: EmployeeFormValues) => {
     setIsSubmitting(true)
     setError(null)
 
+    try {
+        const response = await createEmployee(
+            data.department,
+            data.invitationCode
+        )
 
-  
+        if (response.success) {
+            toast.success("Onboarding completed successfully!")
+            router.replace("/employee")
+        } else {
+            setError(response.error || "Failed to complete onboarding.")
+        }
 
-try {
-const response = await createEmployee(
-    data.department,
-    user.id,
-    data.invitationCode,
-)
+    } catch (error) {
+        console.error("Employee submission error:", error)
 
-if (response?.success) {
-  canRedirect = true
-  
-} else {
-  setError("Failed to complete onboarding. Please try again.");
+        setError(
+            error instanceof Error
+                ? error.message
+                : "Failed to complete onboarding."
+        )
+    } finally {
+        setIsSubmitting(false)
+    }
 }
 
-    
-} catch (error) {
-    console.error("Error submitting employee data:", error)
-    setError(error instanceof Error ? error.message : "Failed to Complete onboarding")
-  }
-  finally {
-    setIsSubmitting(false)
-  }
-  
-      if (canRedirect) {
-        toast.success("Onboarding completed successfully!")
-        window.location.reload()
-      }
-
-    
-    
 
 
-  
 
-
-    
-  }
-
-  const handleAdminSubmit = async (data: AdminFormValues) => {
-    if (!user) {
-      return
-    }
-
-    
-
+const handleAdminSubmit = async (data: AdminFormValues) => {
     setIsSubmitting(true)
     setError(null)
-
 
     try {
         const response = await createAdmin(
             data.companyName,
             data.companyWebsite || "",
-            data.companyLogo || "",
-            user.id,
+            data.companyLogo || ""
         )
 
-        if(response.success) {
-            router.push("/admin")
+        if (response.success) {
+            toast.success("Onboarding completed successfully!")
+            router.replace("/admin")
+        } else {
+            setError(response.error || "Failed to complete onboarding.")
         }
 
-        
     } catch (error) {
-        console.error("Error submitting employee data:", error)
-    setError(error instanceof Error ? error.message : "Failed to Complete onboarding")
-    }
+        console.error("Admin submission error:", error)
 
-    finally {
+        setError(
+            error instanceof Error
+                ? error.message
+                : "Failed to complete onboarding."
+        )
+    } finally {
         setIsSubmitting(false)
     }
-  }
+}
+
+
 
   if (!isLoaded) {
     return <div>Loading...</div>

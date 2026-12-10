@@ -418,6 +418,40 @@ export async function generateInvitationCode() {
   }
 }
 
+export async function deleteInvitationCode(codeId: string) {
+
+  try{
+  const { userId } = await auth();
+    if (!userId) {
+      throw new Error("Unauthorise");
+    }
+
+    const user = await prisma.user.findUnique({
+      where: {
+        clerkId: userId,
+      },
+      select: {
+        role: true,
+        companyId: true,
+      },
+    });
+
+    if (!user || user.role !== "ADMIN") {
+      throw new Error("Unauthorized");
+    }
+    await prisma.code.delete({
+      where: {
+        id: codeId,
+      },
+    });
+    
+  }
+  catch (error) {
+    console.error(error);
+    throw new Error("Failed to delete invitation code");
+  }
+}
+
 
 export async function updateTimeOffRequestStatus({
   requestId,

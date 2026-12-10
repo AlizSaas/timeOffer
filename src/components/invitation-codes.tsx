@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +13,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { CheckIcon, CopyIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, PlusIcon, RefreshCwIcon, TrashIcon } from "lucide-react";
 import { Code } from "@prisma/client";
 import {
   Card,
@@ -22,7 +22,7 @@ import {
   CardHeader,
   CardTitle,
 } from "./ui/card";
-import { generateInvitationCode } from "@/lib/actions/adminAction";
+import { deleteInvitationCode, generateInvitationCode } from "@/lib/actions/adminAction";
 // import { generateInvitationCode } from "@/lib/actions/admin-actions";
 
 interface InvitationCodesProps {
@@ -35,6 +35,8 @@ const InvitationCodes = ({ initialCodes }: InvitationCodesProps) => {
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<Record<string, boolean>>({});
+
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     setCodes(initialCodes);
@@ -60,6 +62,12 @@ const InvitationCodes = ({ initialCodes }: InvitationCodesProps) => {
       setIsLoading(false);
     }
   };
+  const handleDeleteCode = async (codeId: string) => {
+    startTransition(async () => {
+      await deleteInvitationCode(codeId);
+      setCodes((prev) => prev.filter((code) => code.id !== codeId));
+    });
+  }
 
   const copyToClipboard = (code: string) => {
     navigator.clipboard.writeText(code).then(() => {
@@ -157,6 +165,15 @@ const InvitationCodes = ({ initialCodes }: InvitationCodesProps) => {
                           <CopyIcon className="h-4 w-4" />
                         )}
                         <span className="sr-only">Copy code</span>
+                      </Button>
+                      <Button
+                        variant={"destructive"}
+                        size={"sm"}
+                        onClick={() => handleDeleteCode(code.id)}
+                        disabled={isPending}
+                      >
+                        <TrashIcon className="h-4 w-4" />
+                        <span className="sr-only">Delete code</span>
                       </Button>
                     </TableCell>
                   </TableRow>
